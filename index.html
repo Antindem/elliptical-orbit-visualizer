@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Elliptical Orbit Displacement — Keplerian Visualizer</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="title-block">
+        <h1>Elliptical Orbit Displacement &amp; Keplerian Visualizer</h1>
+        <p>Exact two-body solar orbit state, initial velocity vector <strong>V<sub>0</sub></strong>, and exact displacement <strong>ds<sub>1</sub> = (x<sub>1</sub> − x<sub>0</sub>, y<sub>1</sub> − y<sub>0</sub>)</strong> via Kepler's equation.</p>
+      </div>
+      <div class="formula-pill">E<sub>1</sub> − e sin E<sub>1</sub> = M<sub>0</sub> + n dt &nbsp;|&nbsp; &mu; = 1.3271244&times;10<sup>20</sup> m<sup>3</sup>/s<sup>2</sup></div>
+    </header>
+
+    <div class="workspace-grid">
+      <!-- Left: Canvas & Telemetry -->
+      <section class="stage-column">
+        <div class="canvas-card">
+          <div class="canvas-wrapper" id="canvasWrapper">
+            <canvas id="orbitCanvas"></canvas>
+          </div>
+        </div>
+
+        <div class="telemetry-grid">
+          <!-- Card 1: Initial State -->
+          <article class="panel-card">
+            <div class="panel-title">
+              <span>Initial State (t<sub>0</sub>)</span>
+              <span class="badge badge-cyan">P<sub>0</sub> &amp; V<sub>0</sub></span>
+            </div>
+            <div class="metric-list">
+              <div class="metric-row">
+                <span class="metric-label">r<sub>0</sub> (distance)</span>
+                <div class="metric-value-group">
+                  <span class="metric-primary" id="out_r0_au">—</span>
+                  <span class="metric-sub" id="out_r0_km">—</span>
+                </div>
+              </div>
+              <div class="metric-row">
+                <span class="metric-label">x<sub>0</sub>, y<sub>0</sub></span>
+                <div class="metric-value-group">
+                  <span class="metric-primary" id="out_xy0_au">—</span>
+                  <span class="metric-sub" id="out_xy0_km">—</span>
+                </div>
+              </div>
+              <div class="metric-row">
+                <span class="metric-label">V<sub>x0</sub>, V<sub>y0</sub></span>
+                <div class="metric-value-group">
+                  <span class="metric-primary" id="out_vxy0_kms">—</span>
+                  <span class="metric-sub" id="out_vxy0_ms">—</span>
+                </div>
+              </div>
+              <div class="metric-row">
+                <span class="metric-label">|V<sub>0</sub>| (speed)</span>
+                <div class="metric-value-group">
+                  <span class="metric-primary" id="out_v0_kms">—</span>
+                  <span class="metric-sub" id="out_v0_ms">—</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 2: Exact Displacement & Final Position -->
+          <article class="panel-card">
+            <div class="panel-title">
+              <span>Exact Displacement (t<sub>0</sub> + dt)</span>
+              <span class="badge badge-emerald">ds<sub>1</sub> &amp; P<sub>1</sub></span>
+            </div>
+            <div class="metric-list">
+              <div class="metric-row">
+                <span class="metric-label">&Delta;x, &Delta;y</span>
+                <div class="metric-value-group">
+                  <span class="metric-primary" id="out_dxy_au">—</span>
+                  <span class="metric-sub" id="out_dxy_km">—</span>
+                </div>
+              </div>
+              <div class="metric-row">
+                <span class="metric-label">|ds<sub>1</sub>| (chord)</span>
+                <div class="metric-value-group">
+                  <span class="metric-primary" id="out_ds_au">—</span>
+                  <span class="metric-sub" id="out_ds_km">—</span>
+                </div>
+              </div>
+              <div class="metric-row">
+                <span class="metric-label">x<sub>1</sub>, y<sub>1</sub></span>
+                <div class="metric-value-group">
+                  <span class="metric-primary" id="out_xy1_au">—</span>
+                  <span class="metric-sub" id="out_xy1_km">—</span>
+                </div>
+              </div>
+              <div class="metric-row">
+                <span class="metric-label">&phi;<sub>1</sub> (true anomaly)</span>
+                <div class="metric-value-group">
+                  <span class="metric-primary" id="out_phi1_deg">—</span>
+                  <span class="metric-sub" id="out_phi1_rad">—</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 3: Orbital & Solver Diagnostics -->
+          <article class="panel-card">
+            <div class="panel-title">
+              <span>Orbit &amp; Solver Diagnostics</span>
+              <span class="badge badge-violet">Kepler</span>
+            </div>
+            <div class="metric-list">
+              <div class="metric-row">
+                <span class="metric-label">Semi-axes a, b</span>
+                <div class="metric-value-group">
+                  <span class="metric-primary" id="out_ab_au">—</span>
+                  <span class="metric-sub" id="out_period">—</span>
+                </div>
+              </div>
+              <div class="metric-row">
+                <span class="metric-label">E<sub>0</sub> &rarr; E<sub>1</sub></span>
+                <div class="metric-value-group">
+                  <span class="metric-primary" id="out_E01">—</span>
+                  <span class="metric-sub" id="out_kepler_iter">—</span>
+                </div>
+              </div>
+              <div class="metric-row">
+                <span class="metric-label">Ellipse residual</span>
+                <div class="metric-value-group">
+                  <span class="metric-primary" id="out_ellipse_res">—</span>
+                  <span class="metric-sub">|(x<sub>1</sub>+ae)<sup>2</sup>/a<sup>2</sup> + y<sub>1</sub><sup>2</sup>/b<sup>2</sup> − 1|</span>
+                </div>
+              </div>
+              <div class="metric-row">
+                <span class="metric-label">Linear drift error</span>
+                <div class="metric-value-group">
+                  <span class="metric-primary" id="out_lin_err_au">—</span>
+                  <span class="metric-sub" id="out_lin_err_km">—</span>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Right: Controls Sidebar -->
+      <aside class="sidebar-column">
+        <div class="error-banner" id="errorBanner"></div>
+
+        <!-- Presets -->
+        <div class="panel-card">
+          <div class="panel-title"><span>Orbital Presets</span></div>
+          <div class="presets-grid" id="presetButtons">
+            <button type="button" class="btn btn-preset active" data-preset="ceres">
+              <span>Ceres-like Main Belt</span>
+              <small>p=2.75 AU, e=0.08, 180d</small>
+            </button>
+            <button type="button" class="btn btn-preset" data-preset="eccentricBelt">
+              <span>Eccentric Main Belt</span>
+              <small>p=2.40 AU, e=0.35, 180d</small>
+            </button>
+            <button type="button" class="btn btn-preset" data-preset="highEcc">
+              <span>High Eccentricity</span>
+              <small>p=1.20 AU, e=0.78, 120d</small>
+            </button>
+            <button type="button" class="btn btn-preset" data-preset="circular">
+              <span>Circular Orbit</span>
+              <small>p=2.50 AU, e=0.00, 200d</small>
+            </button>
+          </div>
+        </div>
+
+        <!-- Orbital Parameters -->
+        <div class="panel-card">
+          <div class="panel-title"><span>Orbital &amp; Step Parameters</span></div>
+          <div class="control-group">
+            <div class="slider-field">
+              <div class="slider-header">
+                <label for="input_p">Focal Parameter <span>(p)</span></label>
+                <div class="number-input-wrap">
+                  <input type="number" id="input_p" min="0.3" max="5.5" step="0.01" value="2.75" />
+                  <span class="unit">AU</span>
+                </div>
+              </div>
+              <input type="range" id="range_p" min="0.3" max="5.5" step="0.01" value="2.75" />
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-header">
+                <label for="input_e">Eccentricity <span>(e)</span></label>
+                <div class="number-input-wrap">
+                  <input type="number" id="input_e" min="0" max="0.95" step="0.005" value="0.08" />
+                  <span class="unit">&mdash;</span>
+                </div>
+              </div>
+              <input type="range" id="range_e" min="0" max="0.95" step="0.005" value="0.08" />
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-header">
+                <label for="input_phi0">Initial Angle <span>(&phi;<sub>0</sub>)</span></label>
+                <div class="number-input-wrap">
+                  <input type="number" id="input_phi0" min="0" max="360" step="0.5" value="35" />
+                  <span class="unit">deg</span>
+                </div>
+              </div>
+              <input type="range" id="range_phi0" min="0" max="360" step="0.5" value="35" />
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-header">
+                <label for="input_dt">Time Interval <span>(dt)</span></label>
+                <div class="number-input-wrap">
+                  <input type="number" id="input_dt" min="-1500" max="1500" step="1" value="180" />
+                  <span class="unit">days</span>
+                </div>
+              </div>
+              <input type="range" id="range_dt" min="-1500" max="1500" step="1" value="180" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Animation & Stepping -->
+        <div class="panel-card">
+          <div class="panel-title"><span>Simulation &amp; Stepping</span></div>
+          <div class="playback-row">
+            <button type="button" class="btn btn-primary" id="btnPlayPause">Play dt</button>
+            <select class="speed-select" id="selectSpeed" aria-label="Playback speed">
+              <option value="0.25">0.25&times;</option>
+              <option value="0.5">0.5&times;</option>
+              <option value="1" selected>1&times;</option>
+              <option value="2">2&times;</option>
+              <option value="5">5&times;</option>
+            </select>
+            <button type="button" class="btn" id="btnStep" title="Advance initial angle phi0 to phi1">Step +dt</button>
+            <button type="button" class="btn" id="btnReset">Reset</button>
+          </div>
+        </div>
+
+        <!-- Visual Layers -->
+        <div class="panel-card">
+          <div class="panel-title"><span>Visual Layers</span></div>
+          <div class="toggle-list">
+            <label class="toggle-item">
+              <span class="toggle-label-wrap">
+                <span class="swatch" style="background: #34d399;"></span>
+                <span>Exact Displacement Vector (ds<sub>1</sub>)</span>
+              </span>
+              <input type="checkbox" id="toggle_displacement" checked />
+            </label>
+            <label class="toggle-item">
+              <span class="toggle-label-wrap">
+                <span class="swatch" style="background: #38bdf8;"></span>
+                <span>Initial Velocity Vector (V<sub>0</sub>)</span>
+              </span>
+              <input type="checkbox" id="toggle_velocity" checked />
+            </label>
+            <label class="toggle-item">
+              <span class="toggle-label-wrap">
+                <span class="swatch" style="background: #fb7185;"></span>
+                <span>Tangent Approximation (r<sub>0</sub> + V<sub>0</sub>&thinsp;dt)</span>
+              </span>
+              <input type="checkbox" id="toggle_tangent" checked />
+            </label>
+            <label class="toggle-item">
+              <span class="toggle-label-wrap">
+                <span class="swatch" style="background: #a78bfa;"></span>
+                <span>Swept Area Sector</span>
+              </span>
+              <input type="checkbox" id="toggle_sector" checked />
+            </label>
+            <label class="toggle-item">
+              <span class="toggle-label-wrap">
+                <span class="swatch" style="background: #64748b;"></span>
+                <span>Grid &amp; Cartesian Axes</span>
+              </span>
+              <input type="checkbox" id="toggle_grid" checked />
+            </label>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="./orbit.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
